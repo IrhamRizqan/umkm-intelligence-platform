@@ -1,0 +1,126 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String           @id @default(cuid())
+  name          String
+  email         String           @unique
+  password_hash String
+  role          UserRole         @default(USER)
+  created_at    DateTime         @default(now())
+  conversations AiConversation[]
+  aiUsageLogs   AiUsageLog[]
+  businesses    Business[]
+}
+
+model Business {
+  id            String           @id @default(cuid())
+  user_id       String
+  business_name String
+  business_type String?
+  description   String?
+  created_at    DateTime         @default(now())
+  conversations AiConversation[]
+  user          User             @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  forecasts     Forecast[]
+  products      Product[]
+  sales         SalesHistory[]
+  files         UploadedFile[]
+
+  @@index([user_id])
+}
+
+model Product {
+  id           String         @id @default(cuid())
+  business_id  String
+  product_name String
+  category     String?
+  stock        Int            @default(0)
+  price        Float
+  created_at   DateTime       @default(now())
+  forecasts    Forecast[]
+  business     Business       @relation(fields: [business_id], references: [id], onDelete: Cascade)
+  sales        SalesHistory[]
+
+  @@index([business_id])
+}
+
+model SalesHistory {
+  id            String   @id @default(cuid())
+  business_id   String
+  product_id    String
+  sale_date     DateTime
+  quantity_sold Int
+  revenue       Float
+  created_at    DateTime @default(now())
+  business      Business @relation(fields: [business_id], references: [id], onDelete: Cascade)
+  product       Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([business_id, product_id])
+}
+
+model Forecast {
+  id                 String   @id @default(cuid())
+  business_id        String
+  product_id         String
+  forecast_date      DateTime
+  predicted_quantity Float
+  confidence_score   Float
+  model_used         String
+  trend              String?
+  created_at         DateTime @default(now())
+  business           Business @relation(fields: [business_id], references: [id], onDelete: Cascade)
+  product            Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@index([business_id, product_id])
+}
+
+model AiConversation {
+  id          String   @id @default(cuid())
+  business_id String
+  user_id     String
+  message     String
+  response    String
+  tokens_used Int
+  created_at  DateTime @default(now())
+  business    Business @relation(fields: [business_id], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([business_id, user_id])
+}
+
+model AiUsageLog {
+  id             String   @id @default(cuid())
+  user_id        String
+  model_name     String
+  tokens_input   Int
+  tokens_output  Int
+  estimated_cost Float
+  created_at     DateTime @default(now())
+  user           User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+}
+
+model UploadedFile {
+  id          String   @id @default(cuid())
+  business_id String
+  file_name   String
+  file_url    String
+  processed   Boolean  @default(false)
+  created_at  DateTime @default(now())
+  business    Business @relation(fields: [business_id], references: [id], onDelete: Cascade)
+
+  @@index([business_id])
+}
+
+enum UserRole {
+  ADMIN
+  USER
+}

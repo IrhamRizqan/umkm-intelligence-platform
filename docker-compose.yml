@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: umkm_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    build: ./backend
+    ports:
+      - "3001:3001"
+    environment:
+      DATABASE_URL: postgresql://user:password@postgres:5432/umkm_db
+      JWT_SECRET: your-super-secret-jwt-key
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
+      FORECAST_SERVICE_URL: http://forecasting:8000
+      FRONTEND_URL: http://localhost:3000
+    depends_on:
+      - postgres
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:3001
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+
+  forecasting:
+    build: ./forecasting-service
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./forecasting-service:/app
+
+volumes:
+  postgres_data:
